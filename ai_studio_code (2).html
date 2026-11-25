@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dastak Facilitator Hub</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- PDF Export Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f7fb; }
+    .card-shadow { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-md mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="backBtn" onclick="navigate('home')" class="hidden p-1.5 -ml-1.5 rounded-lg hover:bg-slate-100 text-slate-700 shrink-0">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- App Logo (Uses logo.png if in same folder, otherwise clean green SVG fallback) -->
+          <div class="w-10 h-10 rounded-xl bg-white border border-emerald-100 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+            <img src="logo.png" alt="Dastak Facilitator Hub" class="w-full h-full object-contain"
+              onerror="this.style.display='none'; document.getElementById('fallbackLogo').classList.remove('hidden');" />
+            <svg id="fallbackLogo" class="hidden w-9 h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="32" r="26" stroke="#15803d" stroke-width="5" stroke-dasharray="130 34"/>
+              <path d="M47 10L54 18L44 20Z" fill="#22c55e"/>
+              <path d="M32 10L36.5 22H49L39 29.5L42.8 41.5L32 34L21.2 41.5L25 29.5L15 22H27.5L32 10Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+              <rect x="20" y="34" width="24" height="20" rx="4" fill="#ffffff" stroke="#14532d" stroke-width="2.5"/>
+              <rect x="20" y="34" width="24" height="6" rx="2" fill="#22c55e"/>
+              <text x="32" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#14532d" font-family="sans-serif">24</text>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-bold text-sm leading-tight text-slate-900 truncate" id="pageTitle">Dastak Facilitator Hub</h1>
+            <p onclick="handleSubtitleClick()" class="text-[11px] text-emerald-700 font-semibold truncate cursor-pointer" id="pageSubtitle"></p>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="navigate('profile')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100" title="My Profile">
+          <i data-lucide="user-circle" class="w-5 h-5"></i>
+        </button>
+        <button onclick="navigate('home')" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100" title="Home">
+          <i data-lucide="home" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto w-full px-4 pt-4 flex-1">
+
+    <!-- ==================== 1. HOME SCREEN ==================== -->
+    <section id="screen-home" class="space-y-4">
+      <!-- Facilitator Own Profile Card -->
+      <div onclick="navigate('profile')" class="bg-gradient-to-r from-emerald-800 to-green-700 text-white rounded-2xl p-3.5 card-shadow flex items-center justify-between gap-2 cursor-pointer">
+        <div class="min-w-0">
+          <p class="text-xs font-bold truncate" id="homeProfileTitle">Your Profile Not Set</p>
+          <p class="text-[11px] text-emerald-100 truncate mt-0.5" id="homeProfileDetails">Tap here to add your Name, Code, Phone & City</p>
+        </div>
+        <span class="bg-white/20 px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0">My Profile</span>
+      </div>
+
+      <!-- Quick Search -->
+      <div class="bg-white rounded-2xl p-3 card-shadow border border-slate-100">
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+          <input type="text" id="homeSearchInput" oninput="quickSearchFromHome(this.value)"
+            placeholder="Search citizen by Name, CNIC or Phone..."
+            class="bg-transparent text-sm w-full outline-none placeholder:text-slate-400" />
+        </div>
+        <div id="homeSearchResults" class="hidden mt-2 divide-y divide-slate-100 max-h-56 overflow-y-auto"></div>
+      </div>
+
+      <!-- Summary Strip -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div onclick="navigate('citizens')" class="bg-white rounded-xl p-2.5 card-shadow cursor-pointer">
+          <p class="text-[11px] text-slate-500">Total Citizens</p>
+          <p class="text-lg font-bold text-blue-900" id="statTotalCitizens">0</p>
+        </div>
+        <div onclick="navigate('followups')" class="bg-white rounded-xl p-2.5 card-shadow cursor-pointer">
+          <p class="text-[11px] text-slate-500">Pending Work</p>
+          <p class="text-lg font-bold text-amber-600" id="statPending">0</p>
+        </div>
+        <div onclick="navigate('money')" class="bg-white rounded-xl p-2.5 card-shadow cursor-pointer">
+          <p class="text-[11px] text-slate-500">Month Profit</p>
+          <p class="text-lg font-bold text-emerald-600" id="statProfit">Rs 0</p>
+        </div>
+      </div>
+
+      <!-- 2x4 Clean Grid -->
+      <div class="grid grid-cols-2 gap-3.5 pt-1">
+        <button onclick="navigate('citizens')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+            <i data-lucide="users" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">Citizens</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Save & search data</span>
+        </button>
+
+        <button onclick="navigate('followups')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+            <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">Follow-ups</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Work status & dates</span>
+        </button>
+
+        <button onclick="navigate('money')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">Money Record</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Income & expenses</span>
+        </button>
+
+        <button onclick="navigate('whatsapp')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center mb-3">
+            <i data-lucide="message-circle" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">WhatsApp Tool</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Quick message tool</span>
+        </button>
+
+        <button onclick="navigate('links')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
+            <i data-lucide="globe" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">Useful Links</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Dastak, DLIMS & more</span>
+        </button>
+
+        <button onclick="navigate('forms')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center mb-3">
+            <i data-lucide="file-down" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">Forms Library</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">PDF & Word files</span>
+        </button>
+
+        <button onclick="navigate('profile')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">My Profile</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Save name, code & city</span>
+        </button>
+
+        <button onclick="navigate('faqs')" class="bg-white rounded-2xl p-5 card-shadow flex flex-col items-center text-center hover:bg-slate-50 transition border border-slate-100">
+          <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mb-3">
+            <i data-lucide="help-circle" class="w-6 h-6"></i>
+          </div>
+          <span class="font-semibold text-sm text-slate-800">FAQs</span>
+          <span class="text-[11px] text-slate-400 mt-0.5">Help & questions</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. CITIZENS CRM SCREEN ==================== -->
+    <section id="screen-citizens" class="hidden space-y-4">
+      <div class="flex gap-2">
+        <button onclick="openCitizenModal()" class="flex-1 bg-blue-900 text-white py-2.5 px-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-1.5 shadow">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Add Citizen
+        </button>
+        <button onclick="exportCitizens('csv')" class="bg-white border border-slate-200 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> CSV
+        </button>
+        <button onclick="exportCitizens('pdf')" class="bg-white border border-slate-200 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm">
+          <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> PDF
+        </button>
+      </div>
+
+      <div class="bg-white p-3 rounded-2xl card-shadow space-y-2">
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+          <input type="text" id="citizenSearch" oninput="renderCitizens()" placeholder="Search Name, CNIC or Phone..." class="bg-transparent text-sm w-full outline-none" />
+        </div>
+        <select id="citizenServiceFilter" onchange="renderCitizens()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none">
+          <option value="ALL">All Services</option>
+        </select>
+      </div>
+
+      <div id="citizensList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 3. FOLLOW-UPS SCREEN ==================== -->
+    <section id="screen-followups" class="hidden space-y-3">
+      <div class="flex items-center justify-between gap-2 bg-blue-50 border border-blue-100 rounded-xl p-3">
+        <p class="text-xs text-blue-900">Incomplete cases sorted by follow-up date.</p>
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="exportFollowups('csv')" class="bg-white border border-blue-200 text-slate-700 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> CSV
+          </button>
+          <button onclick="exportFollowups('pdf')" class="bg-white border border-blue-200 text-slate-700 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-600"></i> PDF
+          </button>
+        </div>
+      </div>
+      <div id="followupsList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 4. MONEY RECORD SCREEN ==================== -->
+    <section id="screen-money" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 card-shadow space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-slate-500">Select Month</label>
+          <input type="month" id="moneyMonthFilter" onchange="renderMoney()" class="border border-slate-200 rounded-lg px-2.5 py-1 text-sm outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-emerald-50 rounded-xl p-3">
+            <p class="text-[11px] font-semibold text-emerald-700">INCOME</p>
+            <p class="text-lg font-bold text-emerald-700" id="moneyIncome">Rs 0</p>
+          </div>
+          <div class="bg-rose-50 rounded-xl p-3">
+            <p class="text-[11px] font-semibold text-rose-700">EXPENSE</p>
+            <p class="text-lg font-bold text-rose-700" id="moneyExpense">Rs 0</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <span class="font-bold text-sm text-slate-700">NET PROFIT</span>
+          <span class="font-bold text-base text-blue-900" id="moneyProfit">Rs 0</span>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="openMoneyModal('income')" class="flex-1 bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">+ Income</button>
+        <button onclick="openMoneyModal('expense')" class="flex-1 bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">+ Expense</button>
+        <button onclick="exportMoney('csv')" class="bg-white border border-slate-200 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> CSV
+        </button>
+        <button onclick="exportMoney('pdf')" class="bg-white border border-slate-200 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1">
+          <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> PDF
+        </button>
+      </div>
+
+      <div id="moneyList" class="space-y-2"></div>
+    </section>
+
+    <!-- ==================== 5. WHATSAPP TOOL SCREEN ==================== -->
+    <section id="screen-whatsapp" class="hidden space-y-4">
+      <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div class="text-xs text-indigo-950">
+          <p class="font-bold">Your Profile Details</p>
+          <p class="text-[11px] text-indigo-700 mt-0.5" id="waProfileSummaryText">Not set yet. Save your details once.</p>
+        </div>
+        <button onclick="navigate('profile')" class="bg-white border border-indigo-200 text-indigo-800 px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">
+          Edit Profile
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 card-shadow space-y-3.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-sm text-slate-800">Message Language</span>
+          <div class="flex items-center bg-slate-100 p-1 rounded-full">
+            <button id="waLangUR" onclick="setWaLang('UR')" class="px-3 py-1 rounded-full text-xs font-bold transition">UR</button>
+            <button id="waLangEN" onclick="setWaLang('EN')" class="px-3 py-1 rounded-full text-xs font-bold transition">EN</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-500">Your Name</label>
+            <input type="text" id="waFacName" placeholder="From My Profile" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-600 bg-slate-50" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">Facilitator Code</label>
+            <input type="text" id="waFacCode" placeholder="From My Profile" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-600 bg-slate-50" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-500">Your Phone</label>
+            <input type="text" id="waFacPhone" placeholder="From My Profile" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-600 bg-slate-50" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">City Name</label>
+            <input type="text" id="waFacCity" placeholder="From My Profile" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-600 bg-slate-50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-500">Citizen WhatsApp Number *</label>
+          <input type="tel" id="waPhone" placeholder="03001234567" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-500">Select Service</label>
+          <select id="waService" onchange="fillWaDocs()" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600"></select>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-500">Required Documents List (You can edit)</label>
+          <textarea id="waDocs" rows="4" placeholder="Required papers will appear here..." class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600"></textarea>
+        </div>
+
+        <button onclick="sendWhatsAppMsg()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow">
+          <i data-lucide="send" class="w-4 h-4"></i> Send on WhatsApp
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 6. USEFUL LINKS SCREEN ==================== -->
+    <section id="screen-links" class="hidden space-y-4">
+      <div class="flex gap-2">
+        <button onclick="contactDev('link')" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 shadow">
+          <i data-lucide="message-circle" class="w-4 h-4"></i> Request New Link
+        </button>
+        <button onclick="exportLinks('csv')" class="bg-white border border-slate-200 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> CSV
+        </button>
+        <button onclick="exportLinks('pdf')" class="bg-white border border-slate-200 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm">
+          <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> PDF
+        </button>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900">
+        Need any other website link added here? Tap <b>Request New Link</b> to message the developer on WhatsApp.
+      </div>
+
+      <div id="linksContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 7. FORMS LIBRARY SCREEN ==================== -->
+    <section id="screen-forms" class="hidden space-y-4">
+      <div class="flex gap-2">
+        <button onclick="contactDev('form')" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 shadow">
+          <i data-lucide="message-circle" class="w-4 h-4"></i> Request New Form
+        </button>
+        <button onclick="exportForms('csv')" class="bg-white border border-slate-200 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> CSV
+        </button>
+        <button onclick="exportForms('pdf')" class="bg-white border border-slate-200 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm">
+          <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> PDF
+        </button>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900">
+        Need a new form or affidavit added to this library? Tap <b>Request New Form</b> to contact the developer on WhatsApp.
+      </div>
+
+      <div id="formsContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 8. MY PROFILE SCREEN ==================== -->
+    <section id="screen-profile" class="hidden space-y-4">
+      <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900">
+        Save your details once here. Your Name, Code, Phone, and City will appear at the top of the app and auto-fill in the WhatsApp Tool.
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 card-shadow space-y-3.5">
+        <div>
+          <label class="text-xs text-slate-500">Your Full Name *</label>
+          <input type="text" id="pName" placeholder="e.g. Ali Raza" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-500">Your Phone Number *</label>
+          <input type="tel" id="pPhone" placeholder="e.g. 03001234567" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-500">Facilitator Code</label>
+          <input type="text" id="pCode" placeholder="e.g. DST-1042" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-500">City Name *</label>
+          <input type="text" id="pCity" placeholder="e.g. Lahore" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-blue-600" />
+        </div>
+
+        <button onclick="saveMyProfile()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow">
+          <i data-lucide="save" class="w-4 h-4"></i> Save My Profile
+        </button>
+
+        <p id="profileSavedMsg" class="hidden text-center text-xs font-semibold text-emerald-600">
+          Profile saved! Your details are now updated across the app.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 9. FAQs SCREEN ==================== -->
+    <section id="screen-faqs" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2 bg-teal-50 border border-teal-100 rounded-xl p-3">
+        <p class="text-xs text-teal-900">Common questions & quick help.</p>
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="exportFaqs('csv')" class="bg-white border border-teal-200 text-slate-700 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> CSV
+          </button>
+          <button onclick="exportFaqs('pdf')" class="bg-white border border-teal-200 text-slate-700 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-600"></i> PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="faqsContainer" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== DEVELOPER FOOTER (SHOWN ONCE AT BOTTOM) ==================== -->
+  <footer class="max-w-md mx-auto w-full px-4 py-6 mt-4">
+    <div class="border-t border-slate-200 pt-4 text-center space-y-1">
+      <p class="text-[11px] text-slate-400">Developed by</p>
+      <p class="text-xs font-bold text-slate-700" id="devFooterName"></p>
+      <a id="devFooterPhoneLink" href="#" target="_blank" class="inline-flex items-center gap-1 text-xs font-semibold text-green-700 hover:underline">
+        <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+        <span id="devFooterPhone"></span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: ADD / EDIT CITIZEN ==================== -->
+  <div id="citizenModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b">
+        <h2 class="font-bold text-base" id="citizenModalTitle">Add New Citizen</h2>
+        <button onclick="closeCitizenModal()" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input type="hidden" id="editCitizenId" />
+      <div>
+        <label class="text-xs text-slate-500">Full Name *</label>
+        <input type="text" id="cName" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="Citizen full name" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs text-slate-500">CNIC Number *</label>
+          <input type="text" id="cCnic" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="35202-1234567-1" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-500">WhatsApp / Phone *</label>
+          <input type="tel" id="cPhone" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="03001234567" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Address</label>
+        <input type="text" id="cAddress" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="House, street, city" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs text-slate-500">Service</label>
+          <select id="cService" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none"></select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500">Service Fee (Rs)</label>
+          <input type="number" id="cFee" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="e.g. 1500" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs text-slate-500">Work Status</label>
+          <select id="cStatus" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none">
+            <option value="New">New</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Ready">Ready</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500">Next Follow-up Date</label>
+          <input type="date" id="cFollowUp" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <p class="text-xs font-semibold text-slate-700 mb-2">Papers Checklist (No files saved)</p>
+        <div class="grid grid-cols-2 gap-2 text-xs" id="cChecklistBox"></div>
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-500">Short Note</label>
+        <input type="text" id="cNote" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="Any extra detail..." />
+      </div>
+
+      <button onclick="saveCitizen()" class="w-full bg-blue-900 text-white py-3 rounded-xl font-bold text-sm">Save Citizen</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD MONEY ==================== -->
+  <div id="moneyModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h2 class="font-bold text-base" id="moneyModalTitle">Add Record</h2>
+        <button onclick="closeMoneyModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input type="hidden" id="mType" />
+      <div>
+        <label class="text-xs text-slate-500">Amount (Rs)</label>
+        <input type="number" id="mAmount" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="500" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Detail / Reason</label>
+        <input type="text" id="mNote" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" placeholder="e.g. Petrol, Print, Service Fee" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-500">Date</label>
+        <input type="date" id="mDate" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm outline-none" />
+      </div>
+      <button onclick="saveMoney()" class="w-full bg-blue-900 text-white py-2.5 rounded-xl font-bold text-sm">Save</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== APP & DEVELOPER DETAILS ====================
+    const APP_NAME = "Dastak Facilitator Hub";
+    const DEVELOPER_NAME = "Afaq Ali";
+    const DEVELOPER_PHONE_DISPLAY = "0300-2740001";
+    const DEVELOPER_WHATSAPP = "923002740001";
+
+    // ==================== MANAGED USEFUL LINKS & FORMS LIBRARY ====================
+    const USEFUL_LINKS = [
+      { category: "Main Portals", title: "Maryam Ki Dastak Portal", url: "https://dastak.punjab.gov.pk/" },
+      { category: "Main Portals", title: "eBiz Punjab Portal", url: "https://ebiz.punjab.gov.pk/" },
+      { category: "Main Portals", title: "Download e-License", url: "https://dlims.punjab.gov.pk/elicense/" },
+      { category: "Main Portals", title: "Track License", url: "https://dlims.punjab.gov.pk/track/" },
+      { category: "Main Portals", title: "Verify License", url: "https://dlims.punjab.gov.pk/verify/" },
+      { category: "Main Portals", title: "E-Registration Card", url: "https://vrcentpunjab.com/" }
+    ];
+
+    const FORMS_LIBRARY = [
+      { category: "General Affidavits", title: "Sample General Affidavit (Coming Soon)", type: "PDF Document", url: "https://dastak.punjab.gov.pk/" }
+    ];
+
+    // ==================== FAQS DATA (EASY ENGLISH) ====================
+    const FAQS_LIST = [
+      {
+        q: "How do I save my Name, Code, and City once?",
+        a: "Open 'My Profile' from the home screen, enter your Name, Phone Number, Facilitator Code, and City Name, and tap 'Save My Profile'. Your details will show at the top of the app and auto-fill in the WhatsApp Tool."
+      },
+      {
+        q: "Are citizen documents or photos saved in this app?",
+        a: "No. For privacy and fast speed, citizen files or photos are not uploaded. You only tick the Papers Checklist boxes to remember which papers the citizen gave you."
+      },
+      {
+        q: "How does the WhatsApp Tool work?",
+        a: "Select UR (Urdu) or EN (English), enter the citizen's WhatsApp number, and choose the service. The required documents list will load automatically. Tap 'Send on WhatsApp' to open the ready message in WhatsApp."
+      },
+      {
+        q: "How can I download Citizen or Money lists?",
+        a: "Every list in this app has 'CSV' (Excel) and 'PDF' buttons at the top. If you filter by a service or month first, the downloaded file will match that filter."
+      },
+      {
+        q: "How does Money Record calculate my profit?",
+        a: "When you enter a Service Fee while adding a new citizen, it is automatically added to Income. You can also add Income or Expenses manually. Net Profit = Total Income minus Total Expense."
+      },
+      {
+        q: "How can I add a new link or form to Useful Links or Forms Library?",
+        a: "Useful Links and Forms Library are managed by the developer so all users get verified links. Tap 'Request New Link' or 'Request New Form' to message the developer on WhatsApp."
+      }
+    ];
+
+    // ==================== SERVICES ====================
+    const SERVICES = [
+      {
+        name: "Renewal of Driving License",
+        docsEN: "- CNIC of Applicant\n- Recent Live Photograph with White Background (Upper Shoulders Visible)\n- Previous Driving License\n- Lost Report (If the Original Driving License Has Been Lost)\n- Medical Certificate (Required for Applicants Above 50 Years of Age or LTV License)",
+        docsUR: "- درخواست گزار کا شناختی کارڈ\n- سفید پس منظر کے ساتھ حالیہ لائیو تصویر (کندھوں کے اوپری حصے سمیت)\n- سابقہ ڈرائیونگ لائسنس\n- گمشدگی کی رپورٹ (اصل ڈرائیونگ لائسنس گم ہونے کی صورت میں)\n- میڈیکل سرٹیفکیٹ (50 سال سے زائد عمر کے درخواست گزاروں یا ایل ٹی وی لائسنس کے لیے لازمی)"
+      },
+      {
+        name: "Learner Driving License",
+        docsEN: "- CNIC of Applicant\n- Medical Certificate (Required for Applicants Above 50 Years of Age or LTV License)\n- Live Photograph with White Background (Upper Shoulders Visible)",
+        docsUR: "- درخواست گزار کا شناختی کارڈ\n- میڈیکل سرٹیفکیٹ (50 سال سے زائد عمر کے درخواست گزاروں یا LTV لائسنس کے لیے لازمی)\n- سفید پس منظر کے ساتھ لائیو تصویر (کندھوں کے اوپری حصے سمیت)"
+      },
+      {
+        name: "Birth Certificate",
+        docsEN: "- Parents CNICs\n- Two recent Photographs of Child\n- Vaccination Card\n- Affidavit of Rs. 300\n- CNICs of Grandfather / Death Certificate\n- Written Application and Reason of Delay (case application between 1 Year to 7 years)\n- Advertisement in daily national newspaper (Case: birth application after 7 years - expense to be borne by the Applicant)",
+        docsUR: "- والدین کے شناختی کارڈز (CNIC)\n- بچے کی دو حالیہ تصاویر\n- ویکسینیشن کارڈ\n- 300 روپے کا حلف نامہ (اسٹامپ پیپر)\n- دادا کے شناختی کارڈ کی کاپی / وفات کا سرٹیفکیٹ\n- تاخیر کی تحریری درخواست بمعہ وجہ (1 سال سے 7 سال تک کی عمر کے کیسز کے لیے)\n- روزنامہ قومی اخبار میں اشتہار (7 سال سے زائد عمر کے بچے کی پیدائش کے اندراج کے لیے)"
+      },
+      {
+        name: "Death Certificate",
+        docsEN: "- Application Form B\n- CNIC of Deceased Person\n- CNIC of Applicant (Applicant must be a blood relative)\n- Death Certificate issued by Hospital\n- CNIC of Father / Husband\n- Affidavit of Rs. 300/-\n- CNICs of Two Witnesses\n- CNICs of Two Witnesses (In case of death at home)",
+        docsUR: "- درخواست فارم B\n- متوفی کا شناختی کارڈ\n- درخواست گزار کا شناختی کارڈ (درخواست گزار کا قریبی خونی رشتہ دار ہونا ضروری ہے)\n- ہسپتال کی جانب سے جاری کردہ ڈیتھ سرٹیفکیٹ\n- والد / شوہر کا شناختی کارڈ\n- 300 روپے کا حلف نامہ\n- دو گواہوں کے شناختی کارڈز\n- گھر میں وفات کی صورت میں دو گواہوں کے شناختی کارڈز"
+      },
+      {
+        name: "Marriage Certificate",
+        docsEN: "- CNIC of Applicant\n- CNICs of Bride and Groom\n- CNICs of Fathers of Bride and Groom",
+        docsUR: "- درخواست گزار کا شناختی کارڈ\n- دلہا اور دلہن کے شناختی کارڈز\n- دلہا اور دلہن کے والدین کے شناختی کارڈز"
+      },
+      {
+        name: "Domicile Certificate",
+        docsEN: "- Recent Photograph of Applicant\n- Applicant CNIC / B-Form\n- CNIC of Father / Mother / Husband\n- Affidavit of Rs. 300/-\n- Recent Education Certificate\n- Utility Bill\n- Application Form P-1",
+        docsUR: "- درخواست گزار کی حالیہ تصویر\n- درخواست گزار کا شناختی کارڈ / ب فارم\n- والد / والدہ / شوہر کا شناختی کارڈ\n- 300 روپے کا بیانِ حلفی\n- حالیہ تعلیمی سرٹیفکیٹ\n- یوٹیلٹی بل (بجلی / گیس)\n- درخواست فارم P-1"
+      },
+      {
+        name: "Character Certificate",
+        docsEN: "- CNIC of Applicant\n- Passport\n- Live Photograph",
+        docsUR: "- درخواست گزار کا شناختی کارڈ\n- پاسپورٹ\n- لائیو تصویر"
+      },
+      {
+        name: "Food Business License",
+        docsEN: "- CNIC (Front and Back Side)\n- Live Photograph of Applicant\n- Photographs of Business Location",
+        docsUR: "- شناختی کارڈ (سامنے اور پیچھے کی جانب)\n- درخواست گزار کی لائیو تصویر\n- کاروباری جگہ کی تصاویر"
+      },
+      {
+        name: "Other Service",
+        docsEN: "- CNIC Copy\n- Required Form",
+        docsUR: "- شناختی کارڈ کی کاپی\n- متعلقہ فارم"
+      }
+    ];
+
+    const CHECKLIST_ITEMS = ["CNIC Copy", "Photos", "Original Form", "Affidavit", "Fee Paid"];
+
+    // ==================== STATE ====================
+    let currentScreen = "home";
+    let state = {
+      citizens: JSON.parse(localStorage.getItem("dd_citizens") || "[]"),
+      money: JSON.parse(localStorage.getItem("dd_money") || "[]"),
+      profile: JSON.parse(localStorage.getItem("dd_profile") || '{"name":"","phone":"","code":"","city":"","lang":"UR"}')
+    };
+
+    function persist() {
+      localStorage.setItem("dd_citizens", JSON.stringify(state.citizens));
+      localStorage.setItem("dd_money", JSON.stringify(state.money));
+      localStorage.setItem("dd_profile", JSON.stringify(state.profile));
+    }
+
+    // ==================== PROFILE SUBTITLE HELPER ====================
+    function getProfileSummaryString() {
+      const p = state.profile;
+      const parts = [p.name, p.code, p.city, p.phone].filter(Boolean);
+      return parts.length ? parts.join(" • ") : "Tap My Profile to add your details";
+    }
+
+    function refreshProfileHeaders() {
+      const p = state.profile;
+      const summary = getProfileSummaryString();
+      if (currentScreen === "home") {
+        document.getElementById("pageSubtitle").textContent = summary;
+      }
+      const homeTitle = document.getElementById("homeProfileTitle");
+      const homeDetails = document.getElementById("homeProfileDetails");
+      if (p.name) {
+        homeTitle.textContent = p.name + (p.code ? ` (${p.code})` : "");
+        homeDetails.textContent = [p.city, p.phone].filter(Boolean).join(" • ") || "Profile saved";
+      } else {
+        homeTitle.textContent = "Your Profile Not Set";
+        homeDetails.textContent = "Tap here to add your Name, Code, Phone & City";
+      }
+    }
+
+    function handleSubtitleClick() {
+      if (currentScreen === "home") navigate("profile");
+    }
+
+    // ==================== CONTACT DEVELOPER ON WHATSAPP ====================
+    function contactDev(type) {
+      let msg = "";
+      if (type === "link") {
+        msg = `Hello ${DEVELOPER_NAME}! Please add a new Useful Link in ${APP_NAME}:\n\nLink Name: \nWebsite URL: `;
+      } else {
+        msg = `Hello ${DEVELOPER_NAME}! Please add a new Form / Affidavit in ${APP_NAME} Forms Library:\n\nForm Name: \nDepartment: `;
+      }
+      window.open(`https://wa.me/${DEVELOPER_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    // ==================== UNIVERSAL CSV & PDF EXPORTERS ====================
+    function downloadCSV(filename, headers, rows) {
+      if (!rows.length) { alert("No records to download."); return; }
+      const allRows = [headers, ...rows];
+      const csvContent = "\uFEFF" + allRows.map(r =>
+        r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+      ).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function downloadPDF(filename, title, subtitle, headers, rows) {
+      if (!rows.length) { alert("No records to download."); return; }
+      if (!window.jspdf) {
+        alert("PDF tool is still loading. Please check internet connection and try again.");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: headers.length > 5 ? "landscape" : "portrait" });
+      doc.setFontSize(15);
+      doc.setTextColor(21, 128, 61);
+      doc.text(title, 14, 16);
+
+      doc.setFontSize(9.5);
+      doc.setTextColor(100);
+      doc.text(subtitle, 14, 23);
+
+      doc.autoTable({
+        startY: 28,
+        head: [headers],
+        body: rows,
+        styles: { fontSize: 8.5, cellPadding: 2.5, overflow: "linebreak" },
+        headStyles: { fillColor: [21, 128, 61], textColor: 255, fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      doc.save(filename);
+    }
+
+    // ==================== NAVIGATION ====================
+    const SCREEN_TITLES = {
+      citizens: ["Citizens", "Save & search people"],
+      followups: ["Follow-ups", "Pending cases & dates"],
+      money: ["Money Record", "Monthly income & expenses"],
+      whatsapp: ["WhatsApp Tool", "Quick message sender"],
+      links: ["Useful Links", "Important government websites"],
+      forms: ["Forms Library", "PDF & Word downloads"],
+      profile: ["My Profile", "Save your details once"],
+      faqs: ["FAQs", "Help & common questions"]
+    };
+
+    function navigate(screen) {
+      currentScreen = screen;
+      document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+      document.getElementById("screen-" + screen).classList.remove("hidden");
+      document.getElementById("backBtn").classList.toggle("hidden", screen === "home");
+
+      if (screen === "home") {
+        document.getElementById("pageTitle").textContent = APP_NAME;
+        refreshProfileHeaders();
+        updateHomeStats();
+      } else {
+        document.getElementById("pageTitle").textContent = SCREEN_TITLES[screen][0];
+        document.getElementById("pageSubtitle").textContent = SCREEN_TITLES[screen][1];
+      }
+
+      if (screen === "citizens") renderCitizens();
+      if (screen === "followups") renderFollowups();
+      if (screen === "money") renderMoney();
+      if (screen === "whatsapp") syncProfileToWA();
+      if (screen === "links") renderLinks();
+      if (screen === "forms") renderForms();
+      if (screen === "profile") loadProfileScreen();
+      if (screen === "faqs") renderFaqs();
+      window.scrollTo(0, 0);
+      lucide.createIcons();
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      document.getElementById("devFooterName").textContent = DEVELOPER_NAME;
+      document.getElementById("devFooterPhone").textContent = DEVELOPER_PHONE_DISPLAY;
+      document.getElementById("devFooterPhoneLink").href = `https://wa.me/${DEVELOPER_WHATSAPP}`;
+
+      const filterSel = document.getElementById("citizenServiceFilter");
+      const modalSel = document.getElementById("cService");
+      const waSel = document.getElementById("waService");
+      SERVICES.forEach(s => {
+        filterSel.innerHTML += `<option value="${s.name}">${s.name}</option>`;
+        modalSel.innerHTML += `<option value="${s.name}">${s.name}</option>`;
+        waSel.innerHTML += `<option value="${s.name}">${s.name}</option>`;
+      });
+
+      const clBox = document.getElementById("cChecklistBox");
+      CHECKLIST_ITEMS.forEach(item => {
+        clBox.innerHTML += `
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" value="${item}" class="cCheckItem w-4 h-4 accent-emerald-700" />
+            <span>${item}</span>
+          </label>`;
+      });
+
+      const now = new Date();
+      document.getElementById("moneyMonthFilter").value = now.toISOString().slice(0, 7);
+
+      refreshProfileHeaders();
+      syncProfileToWA();
+      setWaLang(state.profile.lang || "UR");
+      updateHomeStats();
+      lucide.createIcons();
+    }
+
+    // ==================== MY PROFILE ====================
+    function loadProfileScreen() {
+      document.getElementById("pName").value = state.profile.name || "";
+      document.getElementById("pPhone").value = state.profile.phone || "";
+      document.getElementById("pCode").value = state.profile.code || "";
+      document.getElementById("pCity").value = state.profile.city || "";
+      document.getElementById("profileSavedMsg").classList.add("hidden");
+    }
+
+    function saveMyProfile() {
+      const name = document.getElementById("pName").value.trim();
+      const phone = document.getElementById("pPhone").value.trim();
+      const code = document.getElementById("pCode").value.trim();
+      const city = document.getElementById("pCity").value.trim();
+
+      if (!name || !phone || !city) {
+        alert("Please enter your Name, Phone Number, and City Name.");
+        return;
+      }
+
+      state.profile = { ...state.profile, name, phone, code, city };
+      persist();
+      refreshProfileHeaders();
+      syncProfileToWA();
+      document.getElementById("profileSavedMsg").classList.remove("hidden");
+    }
+
+    function syncProfileToWA() {
+      const p = state.profile;
+      document.getElementById("waFacName").value = p.name || "";
+      document.getElementById("waFacCode").value = p.code || "";
+      document.getElementById("waFacPhone").value = p.phone || "";
+      document.getElementById("waFacCity").value = p.city || "";
+
+      const summaryText = document.getElementById("waProfileSummaryText");
+      if (p.name) {
+        const parts = [p.name, p.code, p.city, p.phone].filter(Boolean);
+        summaryText.textContent = parts.join(" • ");
+      } else {
+        summaryText.textContent = "Not set yet. Tap Edit Profile to save once.";
+      }
+    }
+
+    // ==================== HOME STATS & QUICK SEARCH ====================
+    function updateHomeStats() {
+      document.getElementById("statTotalCitizens").textContent = state.citizens.length;
+      const pending = state.citizens.filter(c => c.status !== "Completed").length;
+      document.getElementById("statPending").textContent = pending;
+
+      const curMonth = new Date().toISOString().slice(0, 7);
+      const inc = state.money.filter(m => m.type === "income" && m.date.startsWith(curMonth)).reduce((a, b) => a + Number(b.amount), 0);
+      const exp = state.money.filter(m => m.type === "expense" && m.date.startsWith(curMonth)).reduce((a, b) => a + Number(b.amount), 0);
+      document.getElementById("statProfit").textContent = "Rs " + (inc - exp).toLocaleString();
+    }
+
+    function quickSearchFromHome(q) {
+      const box = document.getElementById("homeSearchResults");
+      q = q.trim().toLowerCase();
+      if (!q) { box.classList.add("hidden"); return; }
+      const matches = state.citizens.filter(c =>
+        c.name.toLowerCase().includes(q) || c.cnic.toLowerCase().includes(q) || c.phone.includes(q)
+      );
+      box.classList.remove("hidden");
+      if (!matches.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 py-2 text-center">No citizen found</p>`;
+        return;
+      }
+      box.innerHTML = matches.map(c => `
+        <div onclick="openCitizenModal('${c.id}')" class="py-2 flex justify-between items-center cursor-pointer hover:bg-slate-50 px-1 rounded">
+          <div>
+            <p class="text-sm font-semibold">${esc(c.name)}</p>
+            <p class="text-[11px] text-slate-500">${esc(c.cnic)} • ${esc(c.service)}</p>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-medium">${esc(c.status)}</span>
+        </div>
+      `).join("");
+    }
+
+    // ==================== CITIZENS CRM ====================
+    function getFilteredCitizens() {
+      const q = document.getElementById("citizenSearch").value.trim().toLowerCase();
+      const sFilter = document.getElementById("citizenServiceFilter").value;
+      return state.citizens.filter(c => {
+        const matchQ = !q || c.name.toLowerCase().includes(q) || c.cnic.toLowerCase().includes(q) || c.phone.includes(q);
+        const matchS = sFilter === "ALL" || c.service === sFilter;
+        return matchQ && matchS;
+      });
+    }
+
+    function openCitizenModal(id = null) {
+      document.getElementById("citizenModal").classList.remove("hidden");
+      if (id) {
+        const c = state.citizens.find(x => x.id === id);
+        document.getElementById("citizenModalTitle").textContent = "Edit Citizen";
+        document.getElementById("editCitizenId").value = c.id;
+        document.getElementById("cName").value = c.name;
+        document.getElementById("cCnic").value = c.cnic;
+        document.getElementById("cPhone").value = c.phone;
+        document.getElementById("cAddress").value = c.address;
+        document.getElementById("cService").value = c.service;
+        document.getElementById("cFee").value = c.fee || "";
+        document.getElementById("cStatus").value = c.status;
+        document.getElementById("cFollowUp").value = c.followUp || "";
+        document.getElementById("cNote").value = c.note || "";
+        document.querySelectorAll(".cCheckItem").forEach(cb => cb.checked = (c.checklist || []).includes(cb.value));
+      } else {
+        document.getElementById("citizenModalTitle").textContent = "Add New Citizen";
+        document.getElementById("editCitizenId").value = "";
+        ["cName","cCnic","cPhone","cAddress","cFee","cFollowUp","cNote"].forEach(i => document.getElementById(i).value = "");
+        document.getElementById("cStatus").value = "New";
+        document.querySelectorAll(".cCheckItem").forEach(cb => cb.checked = false);
+      }
+      lucide.createIcons();
+    }
+
+    function closeCitizenModal() { document.getElementById("citizenModal").classList.add("hidden"); }
+
+    function saveCitizen() {
+      const name = document.getElementById("cName").value.trim();
+      const cnic = document.getElementById("cCnic").value.trim();
+      const phone = document.getElementById("cPhone").value.trim();
+      if (!name || !phone) { alert("Please enter Name and Phone number."); return; }
+
+      const editId = document.getElementById("editCitizenId").value;
+      const fee = Number(document.getElementById("cFee").value || 0);
+      const checklist = [...document.querySelectorAll(".cCheckItem:checked")].map(cb => cb.value);
+
+      const record = {
+        id: editId || "C" + Date.now(),
+        name, cnic, phone,
+        address: document.getElementById("cAddress").value.trim(),
+        service: document.getElementById("cService").value,
+        fee,
+        status: document.getElementById("cStatus").value,
+        followUp: document.getElementById("cFollowUp").value,
+        note: document.getElementById("cNote").value.trim(),
+        checklist,
+        createdAt: new Date().toISOString().slice(0, 10)
+      };
+
+      if (editId) {
+        const idx = state.citizens.findIndex(x => x.id === editId);
+        state.citizens[idx] = record;
+      } else {
+        state.citizens.unshift(record);
+        if (fee > 0) {
+          state.money.unshift({
+            id: "M" + Date.now(),
+            type: "income",
+            amount: fee,
+            note: `${name} (${record.service})`,
+            date: new Date().toISOString().slice(0, 10)
+          });
+        }
+      }
+
+      persist();
+      closeCitizenModal();
+      renderCitizens();
+      updateHomeStats();
+    }
+
+    function deleteCitizen(id) {
+      if (!confirm("Delete this citizen record?")) return;
+      state.citizens = state.citizens.filter(c => c.id !== id);
+      persist();
+      renderCitizens();
+      updateHomeStats();
+    }
+
+    function sendCitizenToWA(id) {
+      const c = state.citizens.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById("waPhone").value = c.phone;
+      document.getElementById("waService").value = c.service;
+      fillWaDocs();
+      navigate("whatsapp");
+    }
+
+    function renderCitizens() {
+      const list = getFilteredCitizens();
+      const box = document.getElementById("citizensList");
+      if (!list.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-400 card-shadow">No citizens found. Tap "Add Citizen" above.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(c => `
+        <div class="bg-white rounded-2xl p-4 card-shadow space-y-2 border border-slate-100">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="font-bold text-sm text-slate-800">${esc(c.name)}</h3>
+              <p class="text-xs text-slate-500">CNIC: ${esc(c.cnic || "N/A")} • ${esc(c.phone)}</p>
+            </div>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold ${statusBadge(c.status)}">${esc(c.status)}</span>
+          </div>
+          <div class="text-xs text-slate-600 flex flex-wrap gap-2">
+            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-medium">${esc(c.service)}</span>
+            ${c.followUp ? `<span class="bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md">Follow-up: ${c.followUp}</span>` : ""}
+          </div>
+          ${c.checklist?.length ? `<p class="text-[11px] text-emerald-700">Papers OK: ${c.checklist.join(", ")}</p>` : ""}
+          <div class="flex gap-2 pt-2 border-t border-slate-100">
+            <button onclick="sendCitizenToWA('${c.id}')" class="flex-1 bg-green-50 text-green-700 py-1.5 rounded-lg text-xs font-semibold">WhatsApp</button>
+            <button onclick="openCitizenModal('${c.id}')" class="flex-1 bg-blue-50 text-blue-800 py-1.5 rounded-lg text-xs font-semibold">Edit</button>
+            <button onclick="deleteCitizen('${c.id}')" class="px-3 bg-rose-50 text-rose-600 py-1.5 rounded-lg text-xs font-semibold">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function statusBadge(st) {
+      if (st === "Completed") return "bg-emerald-100 text-emerald-800";
+      if (st === "Ready") return "bg-blue-100 text-blue-800";
+      if (st === "In Progress") return "bg-amber-100 text-amber-800";
+      return "bg-slate-100 text-slate-700";
+    }
+
+    function exportCitizens(type) {
+      const list = getFilteredCitizens();
+      const headers = ["Name", "CNIC", "Phone", "Address", "Service", "Status", "Follow-up Date"];
+      const rows = list.map(c => [c.name, c.cnic || "-", c.phone, c.address || "-", c.service, c.status, c.followUp || "-"]);
+      const today = new Date().toISOString().slice(0, 10);
+      if (type === "csv") {
+        downloadCSV(`citizens-list-${today}.csv`, headers, rows);
+      } else {
+        downloadPDF(`citizens-list-${today}.pdf`, `${APP_NAME} - Citizens List`, `Total Records: ${rows.length} | Date: ${today}`, headers, rows);
+      }
+    }
+
+    // ==================== FOLLOW-UPS ====================
+    function getFollowups() {
+      return state.citizens
+        .filter(c => c.status !== "Completed")
+        .sort((a, b) => (a.followUp || "9999-99-99").localeCompare(b.followUp || "9999-99-99"));
+    }
+
+    function renderFollowups() {
+      const pending = getFollowups();
+      const box = document.getElementById("followupsList");
+      if (!pending.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-400 card-shadow">No pending follow-ups. Great job!</div>`;
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      box.innerHTML = pending.map(c => {
+        const isDue = c.followUp && c.followUp <= today;
+        return `
+          <div class="bg-white rounded-2xl p-4 card-shadow border-l-4 ${isDue ? 'border-rose-500' : 'border-amber-400'} space-y-1.5">
+            <div class="flex justify-between items-center">
+              <h3 class="font-bold text-sm">${esc(c.name)}</h3>
+              <span class="text-xs font-semibold ${isDue ? 'text-rose-600' : 'text-amber-700'}">${c.followUp || "No Date Set"}</span>
+            </div>
+            <p class="text-xs text-slate-500">${esc(c.service)} • Status: <b>${esc(c.status)}</b></p>
+            <div class="flex gap-2 pt-2">
+              <button onclick="sendCitizenToWA('${c.id}')" class="flex-1 bg-green-50 text-green-700 py-1.5 rounded-lg text-xs font-semibold">Message</button>
+              <button onclick="openCitizenModal('${c.id}')" class="flex-1 bg-blue-50 text-blue-800 py-1.5 rounded-lg text-xs font-semibold">Update Status</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function exportFollowups(type) {
+      const list = getFollowups();
+      const headers = ["Name", "Phone", "Service", "Status", "Follow-up Date"];
+      const rows = list.map(c => [c.name, c.phone, c.service, c.status, c.followUp || "Not Set"]);
+      const today = new Date().toISOString().slice(0, 10);
+      if (type === "csv") {
+        downloadCSV(`followups-list-${today}.csv`, headers, rows);
+      } else {
+        downloadPDF(`followups-list-${today}.pdf`, `${APP_NAME} - Follow-ups List`, `Pending Cases: ${rows.length} | Date: ${today}`, headers, rows);
+      }
+    }
+
+    // ==================== MONEY RECORD ====================
+    function getFilteredMoney() {
+      const month = document.getElementById("moneyMonthFilter").value;
+      return state.money.filter(m => m.date.startsWith(month));
+    }
+
+    function openMoneyModal(type) {
+      document.getElementById("moneyModal").classList.remove("hidden");
+      document.getElementById("mType").value = type;
+      document.getElementById("moneyModalTitle").textContent = type === "income" ? "Add Income" : "Add Expense";
+      document.getElementById("mAmount").value = "";
+      document.getElementById("mNote").value = "";
+      document.getElementById("mDate").value = new Date().toISOString().slice(0, 10);
+    }
+
+    function closeMoneyModal() { document.getElementById("moneyModal").classList.add("hidden"); }
+
+    function saveMoney() {
+      const amount = Number(document.getElementById("mAmount").value);
+      const note = document.getElementById("mNote").value.trim();
+      const date = document.getElementById("mDate").value;
+      const type = document.getElementById("mType").value;
+      if (!amount || amount <= 0) { alert("Enter a valid amount."); return; }
+
+      state.money.unshift({ id: "M" + Date.now(), type, amount, note: note || type, date });
+      persist();
+      closeMoneyModal();
+      renderMoney();
+      updateHomeStats();
+    }
+
+    function deleteMoney(id) {
+      state.money = state.money.filter(m => m.id !== id);
+      persist();
+      renderMoney();
+      updateHomeStats();
+    }
+
+    function renderMoney() {
+      const items = getFilteredMoney();
+      const inc = items.filter(m => m.type === "income").reduce((a, b) => a + Number(b.amount), 0);
+      const exp = items.filter(m => m.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+
+      document.getElementById("moneyIncome").textContent = "Rs " + inc.toLocaleString();
+      document.getElementById("moneyExpense").textContent = "Rs " + exp.toLocaleString();
+      document.getElementById("moneyProfit").textContent = "Rs " + (inc - exp).toLocaleString();
+
+      const box = document.getElementById("moneyList");
+      if (!items.length) {
+        box.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">No records for this month.</p>`;
+        return;
+      }
+
+      box.innerHTML = items.map(m => `
+        <div class="bg-white rounded-xl p-3 card-shadow flex justify-between items-center">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">${esc(m.note)}</p>
+            <p class="text-[11px] text-slate-400">${m.date}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-sm ${m.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">
+              ${m.type === 'income' ? '+' : '-'} Rs ${Number(m.amount).toLocaleString()}
+            </span>
+            <button onclick="deleteMoney('${m.id}')" class="text-slate-300 hover:text-rose-600">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    function exportMoney(type) {
+      const month = document.getElementById("moneyMonthFilter").value;
+      const items = getFilteredMoney();
+      const inc = items.filter(m => m.type === "income").reduce((a, b) => a + Number(b.amount), 0);
+      const exp = items.filter(m => m.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+      const headers = ["Date", "Type", "Detail", "Amount (Rs)"];
+      const rows = items.map(m => [m.date, m.type.toUpperCase(), m.note, m.amount]);
+      if (type === "csv") {
+        downloadCSV(`money-record-${month}.csv`, headers, rows);
+      } else {
+        const summary = `Month: ${month} | Income: Rs ${inc.toLocaleString()} | Expense: Rs ${exp.toLocaleString()} | Net Profit: Rs ${(inc - exp).toLocaleString()}`;
+        downloadPDF(`money-record-${month}.pdf`, `${APP_NAME} - Money Record`, summary, headers, rows);
+      }
+    }
+
+    // ==================== WHATSAPP TOOL ====================
+    function setWaLang(lang) {
+      state.profile.lang = lang;
+      persist();
+      document.getElementById("waLangUR").className = lang === "UR" ? "px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white" : "px-3 py-1 rounded-full text-xs font-bold text-slate-500";
+      document.getElementById("waLangEN").className = lang === "EN" ? "px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white" : "px-3 py-1 rounded-full text-xs font-bold text-slate-500";
+      fillWaDocs();
+    }
+
+    function fillWaDocs() {
+      const sName = document.getElementById("waService").value;
+      const svc = SERVICES.find(s => s.name === sName);
+      if (!svc) return;
+      document.getElementById("waDocs").value = state.profile.lang === "UR" ? svc.docsUR : svc.docsEN;
+    }
+
+    function sendWhatsAppMsg() {
+      const facName = document.getElementById("waFacName").value.trim() || "Dastak Facilitator";
+      const facCode = document.getElementById("waFacCode").value.trim();
+      const facPhone = document.getElementById("waFacPhone").value.trim();
+      const facCity = document.getElementById("waFacCity").value.trim();
+
+      let phone = document.getElementById("waPhone").value.replace(/[^0-9]/g, "");
+      const service = document.getElementById("waService").value;
+      const docs = document.getElementById("waDocs").value.trim();
+
+      if (!phone) { alert("Please enter citizen WhatsApp number."); return; }
+      if (phone.startsWith("03")) phone = "92" + phone.slice(1);
+      else if (phone.startsWith("3")) phone = "92" + phone;
+
+      let msg = "";
+      if (state.profile.lang === "UR") {
+        msg = `السلام علیکم!\n\nکیسے ہیں آپ؟ امید ہے خیریت سے ہوں گے۔\n\nمیرا نام *${facName}* ہے اور میں "مریم کی دستک" پروگرام، حکومتِ پنجاب کا منظور شدہ آفیشل دستک فیسیلیٹیٹر${facCity ? ` (${facCity})` : ""} ہوں۔`
+            + `${facCode ? `\nفیسیلیٹیٹر آئی ڈی: *${facCode}*` : ""}`
+            + `${facPhone ? `\nرابطہ نمبر: ${facPhone}` : ""}\n\n`
+            + `آپ کی منتخب کردہ سروس: *${service}*\n\n`
+            + `برائے مہربانی درج ذیل دستاویزات تیار رکھیں:\n\n${docs}\n\n`
+            + `مزید معلومات کے لیے بلا جھجھک رابطہ کریں۔\n\nشکریہ!`;
+      } else {
+        msg = `Assalam-o-Alaikum!\n\nHow are you? I hope you are doing well.\n\nMy name is *${facName}* and I am an officially approved Dastak Facilitator under the "Maryam Ki Dastak" Program, Government of Punjab${facCity ? ` (${facCity})` : ""}.`
+            + `${facCode ? `\nFacilitator ID: *${facCode}*` : ""}`
+            + `${facPhone ? `\nContact: ${facPhone}` : ""}\n\n`
+            + `Your Selected Service: *${service}*\n\n`
+            + `Please keep the following documents ready:\n\n${docs}\n\n`
+            + `For further information, please feel free to contact me.\n\nThank you!`;
+      }
+
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    // ==================== USEFUL LINKS (DEVELOPER MANAGED) ====================
+    function renderLinks() {
+      const cats = [...new Set(USEFUL_LINKS.map(l => l.category))];
+      const box = document.getElementById("linksContainer");
+      box.innerHTML = cats.map(cat => {
+        const items = USEFUL_LINKS.filter(l => l.category === cat);
+        return `
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">${esc(cat)}</h3>
+            <div class="grid grid-cols-2 gap-3">
+              ${items.map(l => `
+                <a href="${esc(l.url)}" target="_blank" class="bg-white rounded-2xl p-4 card-shadow flex flex-col items-center text-center border border-slate-100 hover:bg-slate-50 transition">
+                  <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-2">
+                    <i data-lucide="external-link" class="w-5 h-5"></i>
+                  </div>
+                  <span class="font-semibold text-xs text-slate-800">${esc(l.title)}</span>
+                </a>
+              `).join("")}
+            </div>
+          </div>`;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    function exportLinks(type) {
+      const headers = ["Category", "Title", "Website URL"];
+      const rows = USEFUL_LINKS.map(l => [l.category, l.title, l.url]);
+      const today = new Date().toISOString().slice(0, 10);
+      if (type === "csv") {
+        downloadCSV(`useful-links-${today}.csv`, headers, rows);
+      } else {
+        downloadPDF(`useful-links-${today}.pdf`, `${APP_NAME} - Useful Links`, `Total Links: ${rows.length} | Date: ${today}`, headers, rows);
+      }
+    }
+
+    // ==================== FORMS LIBRARY (DEVELOPER MANAGED) ====================
+    function renderForms() {
+      const cats = [...new Set(FORMS_LIBRARY.map(f => f.category))];
+      const box = document.getElementById("formsContainer");
+      box.innerHTML = cats.map(cat => {
+        const items = FORMS_LIBRARY.filter(f => f.category === cat);
+        return `
+          <div class="space-y-2">
+            <div class="bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm">${esc(cat)}</div>
+            ${items.map(f => `
+              <div class="bg-white rounded-xl p-3.5 card-shadow flex items-center justify-between">
+                <div>
+                  <p class="font-semibold text-sm text-slate-800">${esc(f.title)}</p>
+                  <p class="text-[11px] text-slate-400">${esc(f.type)}</p>
+                </div>
+                <a href="${esc(f.url)}" target="_blank" class="bg-emerald-700 text-white p-2.5 rounded-xl hover:bg-emerald-800">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                </a>
+              </div>
+            `).join("")}
+          </div>`;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    function exportForms(type) {
+      const headers = ["Department", "Form Name", "File Type", "Download Link"];
+      const rows = FORMS_LIBRARY.map(f => [f.category, f.title, f.type, f.url]);
+      const today = new Date().toISOString().slice(0, 10);
+      if (type === "csv") {
+        downloadCSV(`forms-library-${today}.csv`, headers, rows);
+      } else {
+        downloadPDF(`forms-library-${today}.pdf`, `${APP_NAME} - Forms Library`, `Total Forms: ${rows.length} | Date: ${today}`, headers, rows);
+      }
+    }
+
+    // ==================== FAQS ====================
+    function renderFaqs() {
+      const box = document.getElementById("faqsContainer");
+      box.innerHTML = FAQS_LIST.map((item, idx) => `
+        <div class="bg-white rounded-2xl card-shadow border border-slate-100 overflow-hidden">
+          <button onclick="toggleFaq(${idx})" class="w-full px-4 py-3.5 text-left flex items-center justify-between gap-2">
+            <span class="font-semibold text-sm text-slate-800">${esc(item.q)}</span>
+            <i data-lucide="chevron-down" id="faqIcon-${idx}" class="w-4 h-4 text-slate-400 shrink-0 transition-transform"></i>
+          </button>
+          <div id="faqAns-${idx}" class="hidden px-4 pb-3.5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-2.5">
+            ${esc(item.a)}
+          </div>
+        </div>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    function toggleFaq(idx) {
+      const ans = document.getElementById(`faqAns-${idx}`);
+      const icon = document.getElementById(`faqIcon-${idx}`);
+      ans.classList.toggle("hidden");
+      icon.classList.toggle("rotate-180");
+    }
+
+    function exportFaqs(type) {
+      const headers = ["Question", "Answer"];
+      const rows = FAQS_LIST.map(f => [f.q, f.a]);
+      const today = new Date().toISOString().slice(0, 10);
+      if (type === "csv") {
+        downloadCSV(`dastak-facilitator-hub-faqs-${today}.csv`, headers, rows);
+      } else {
+        downloadPDF(`dastak-facilitator-hub-faqs-${today}.pdf`, `${APP_NAME} - FAQs`, `Help Guide | Date: ${today}`, headers, rows);
+      }
+    }
+
+    function esc(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
